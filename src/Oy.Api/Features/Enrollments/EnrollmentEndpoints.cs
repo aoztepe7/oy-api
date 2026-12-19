@@ -135,7 +135,8 @@ public static class EnrollmentEndpoints
             .Check(input.EndDate is null || input.EndDate >= input.StartDate, "endDate", "Bitiş tarihi başlangıçtan önce olamaz.");
         if (errors.Any) return errors.ToResult();
 
-        if (input.Status == EnrollmentStatus.Active)
+        // Only taking a new seat is checked: after the capacity is lowered, enrolled children stay editable.
+        if (input.Status == EnrollmentStatus.Active && (isNew || programChanged || e.Status != EnrollmentStatus.Active))
         {
             var active = await db.Enrollments.CountAsync(x => x.ProgramId == input.ProgramId && x.Status == EnrollmentStatus.Active && x.Id != e.Id);
             if (active >= program!.Capacity) return ApiResults.Conflict($"Kontenjan dolu ({program.Capacity}).");
